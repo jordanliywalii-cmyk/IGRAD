@@ -1,0 +1,9 @@
+{
+  "name": "IGraduate",
+  "description": "A comprehensive study companion app featuring university course management, study tracking, and Gemini-powered AI tools for image editing and campus discovery.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}
