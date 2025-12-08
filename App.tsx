@@ -109,6 +109,28 @@ const FlagStrip = () => (
   </div>
 );
 
+// Google Icon Component
+const GoogleIcon = () => (
+  <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
+    <path
+      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      fill="#4285F4"
+    />
+    <path
+      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      fill="#34A853"
+    />
+    <path
+      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+      fill="#FBBC05"
+    />
+    <path
+      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      fill="#EA4335"
+    />
+  </svg>
+);
+
 // Built-in Logo Component - Replicating the 'IG' Shield with Cap design
 const Logo = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 100 120" className={className} fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -379,6 +401,25 @@ export default function App() {
   }, [user]);
 
   // --- Handlers ---
+
+  const handleGoogleLogin = async () => {
+    setAuthError(null);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        }
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      if (error && (error.message?.includes('provider is not enabled') || error.code === 400 || error.error_code === 'validation_failed')) {
+        setAuthError("Google Login is not enabled on this server.");
+      } else {
+        setAuthError(getErrorMessage(error));
+      }
+    }
+  };
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1042,6 +1083,23 @@ export default function App() {
           </div>
           <form onSubmit={handleAuth} className="space-y-4">
             {authError && <div className="bg-red-50 text-red-600 p-3 rounded-xl text-sm border border-red-100 flex items-center"><AlertCircle className="w-4 h-4 mr-2"/> {authError}</div>}
+            
+            {/* Google Sign In */}
+            <button 
+                type="button"
+                onClick={handleGoogleLogin}
+                className="w-full bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold py-3 px-4 rounded-xl shadow-sm transition-all flex justify-center items-center"
+            >
+                <GoogleIcon />
+                Continue with Google
+            </button>
+
+            <div className="relative flex py-2 items-center">
+                <div className="flex-grow border-t border-gray-200"></div>
+                <span className="flex-shrink-0 mx-4 text-gray-400 text-xs font-semibold">OR</span>
+                <div className="flex-grow border-t border-gray-200"></div>
+            </div>
+
             {isSignup && (
                 <>
                     <input type="text" placeholder="Full Name" className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-green-600 outline-none transition-all" value={signupName} onChange={e=>setSignupName(e.target.value)} required />
@@ -1323,6 +1381,102 @@ export default function App() {
          <MobileNavItem view={View.ADMIN_UPLOAD} icon={Plus} label="Upload" currentView={currentView} onClick={handleNav} />
          <MobileNavItem view={View.PROFILE} icon={UserIcon} label="Profile" currentView={currentView} onClick={handleNav} />
       </nav>
+
+      {/* --- DIALOGS & OVERLAYS --- */}
+
+      {/* Input Dialog */}
+      {inputDialog.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+           <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
+               <h3 className="text-xl font-bold mb-4">{inputDialog.title}</h3>
+               <div className="space-y-4">
+                  {inputDialog.fields.map(field => (
+                     <div key={field.key}>
+                        <label className="block text-sm font-semibold text-gray-700 mb-1">{field.label}</label>
+                        <input 
+                          type="text" 
+                          placeholder={field.placeholder}
+                          value={inputValues[field.key] || ''} 
+                          onChange={e => handleInputChange(field.key, e.target.value)}
+                          className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-green-600 outline-none transition-all"
+                        />
+                     </div>
+                  ))}
+                  
+                  {/* COLOR PICKER */}
+                  {inputDialog.showColorPicker && (
+                      <div>
+                          <label className="block text-sm font-semibold text-gray-700 mb-2">Folder Color</label>
+                          <div className="flex flex-wrap gap-2">
+                             {FOLDER_COLORS.map(c => (
+                                 <button
+                                    key={c.name}
+                                    onClick={() => setDialogColor(c.value)}
+                                    className={`w-8 h-8 rounded-full border-2 transition-all ${c.bgClass} ${dialogColor === c.value ? 'border-gray-800 scale-110 shadow-md' : 'border-transparent hover:scale-105'}`}
+                                    title={c.name}
+                                 />
+                             ))}
+                          </div>
+                      </div>
+                  )}
+
+               </div>
+               <div className="flex justify-end gap-2 mt-6">
+                  <button onClick={() => setInputDialog(prev => ({ ...prev, isOpen: false }))} className="px-4 py-2 text-gray-500 font-medium hover:bg-gray-50 rounded-lg transition-colors">Cancel</button>
+                  <button onClick={handleInputConfirm} className="px-4 py-2 bg-green-700 text-white font-bold rounded-lg hover:bg-green-800 transition-colors shadow-lg shadow-green-200">{inputDialog.submitLabel}</button>
+               </div>
+           </div>
+        </div>
+      )}
+
+      {/* Confirm Dialog */}
+      {confirmDialog.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+           <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
+               <div className="flex items-center mb-2 text-red-600">
+                   <AlertTriangle className="w-6 h-6 mr-2" />
+                   <h3 className="text-xl font-bold">{confirmDialog.title}</h3>
+               </div>
+               <p className="text-gray-600 mb-6">{confirmDialog.message}</p>
+               <div className="flex justify-end gap-2">
+                  <button onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))} className="px-4 py-2 text-gray-500 font-medium hover:bg-gray-50 rounded-lg transition-colors">Cancel</button>
+                  <button onClick={confirmDialog.onConfirm} className="px-4 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors shadow-lg shadow-red-200">Confirm</button>
+               </div>
+           </div>
+        </div>
+      )}
+
+      {/* Context Menu */}
+      {contextMenu.visible && (
+        <div 
+          className="fixed z-50 bg-white rounded-xl shadow-xl border border-gray-100 py-1 min-w-[160px] animate-in fade-in zoom-in-95 duration-100"
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+        >
+            <button 
+                onClick={() => {
+                   if (contextMenu.type === 'folder') handleEditFolder(contextMenu.id);
+                   if (contextMenu.type === 'popular') handleEditPopularClass(contextMenu.id);
+                   if (contextMenu.type === 'book') handleEditBook(contextMenu.id);
+                   if (contextMenu.type === 'file') handleRenameContent(contextMenu.id, contents.find(c => c.id === contextMenu.id)?.title || '');
+                }}
+                className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center text-sm font-medium text-gray-700"
+            >
+                <Edit2 className="w-4 h-4 mr-2" /> Edit
+            </button>
+            <button 
+                onClick={() => {
+                   if (contextMenu.type === 'folder') handleDeleteFolder(contextMenu.id);
+                   if (contextMenu.type === 'popular') handleDeletePopularClass(contextMenu.id);
+                   if (contextMenu.type === 'book') handleDeleteBook(contextMenu.id);
+                   if (contextMenu.type === 'file') handleDeleteContent(contextMenu.id);
+                }}
+                className="w-full text-left px-4 py-2 hover:bg-red-50 flex items-center text-sm font-medium text-red-600"
+            >
+                <Trash2 className="w-4 h-4 mr-2" /> Delete
+            </button>
+        </div>
+      )}
+
     </div>
   );
 }
